@@ -1,7 +1,7 @@
 # Hi there, I'm Vũ Quang Đại (Bevis Vu)👋
 
 💻 Developer // Open Source Enthusiast
-- 🔭 I'm currently working on Python projects.
+- 🔭 I'm currently working on Python and <img src="https://rustacean.net/assets/rustacean-flat-happy.svg" height="40" alt="Rust mascot" /> projects.
 - 🌱 I'm learning more about software development.
 - 💡 Interested in Data Recovery, Image Processing and Reverse Engineering.
 - 🚀 I love building useful open-source tools.

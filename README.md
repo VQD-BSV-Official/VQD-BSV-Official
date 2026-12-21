@@ -8,7 +8,7 @@
 - 📫 Contact: QDai.Dev08@gmail.com
 
 
-
+<!--
 <div align="center">
   <a href="https://youtube.com/@QuangDai.DataRecovery"><img src="https://img.shields.io/badge/YouTube-FF0000?logo=youtube&logoColor=white&style=for-the-badge"></a>
   <a href="https://fb.com/61596251660947"><img src="https://img.shields.io/badge/Facebook-1877F2?logo=facebook&logoColor=white&style=for-the-badge"></a>
@@ -17,6 +17,15 @@
   <a href="mailto:QDai.Dev08@gmail.com"><img src="https://img.shields.io/badge/Gmail-D14836?logo=gmail&logoColor=white&style=for-the-badge"></a>
   <a href="https://paypal.me/QDaiDev08"><img src="https://img.shields.io/badge/PayPal-00457C?logo=paypal&logoColor=white&style=for-the-badge"></a>
 </div>
+-->
+
+<p align="center">
+  <a href="https://youtube.com/@QuangDai.DataRecovery"><img src="social/social-youtube.svg" width="49%" alt="YouTube"/></a>
+  <a href="https://fb.com/61596251660947"><img src="social/social-facebook.svg" width="49%" alt="Facebook"/></a>
+  <a href="mailto:QDai.Dev08@gmail.com"><img src="social/social-gmail.svg" width="49%" alt="Gmail"/></a>
+  <a href="https://paypal.me/QDaiDev08"><img src="social/social-paypal.svg" width="49%" alt="PayPal"/></a>
+</p>
+
 
 
 ---

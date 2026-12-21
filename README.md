@@ -20,10 +20,10 @@
 -->
 
 <p align="center">
-  <a href="https://youtube.com/@QuangDai.DataRecovery"><img src="social/social-youtube.svg" width="49%" alt="YouTube"/></a>
-  <a href="https://fb.com/61596251660947"><img src="social/social-facebook.svg" width="49%" alt="Facebook"/></a>
-  <a href="mailto:QDai.Dev08@gmail.com"><img src="social/social-gmail.svg" width="49%" alt="Gmail"/></a>
-  <a href="https://paypal.me/QDaiDev08"><img src="social/social-paypal.svg" width="49%" alt="PayPal"/></a>
+  <a href="https://youtube.com/@QuangDai.DataRecovery"><img src="social/yt.svg" width="49%" alt="YouTube"/></a>
+  <a href="https://fb.com/61596251660947"><img src="social/fb.svg" width="49%" alt="Facebook"/></a>
+  <a href="mailto:QDai.Dev08@gmail.com"><img src="social/mail.svg" width="49%" alt="Gmail"/></a>
+  <a href="https://paypal.me/QDaiDev08"><img src="social/pp.svg" width="49%" alt="PayPal"/></a>
 </p>
 
 

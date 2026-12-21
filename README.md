@@ -41,5 +41,5 @@
 
 ###
 <p align="center">
-  <img src="./languages-donut.svg" width="720" alt="Ngôn ngữ sử dụng">
+  <img src="./languages-donut.svg" width="820" alt="Ngôn ngữ sử dụng">
 </p>

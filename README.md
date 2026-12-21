@@ -41,11 +41,5 @@
 
 ###
 <p align="center">
-  <img height="170" src="https://github-readme-stats.shion.dev/api?username=VQD-BSV-Official&theme=dark&hide_border=false&include_all_commits=false&count_private=false" />
-  <img height="170" src="https://streak-stats.demolab.com/?user=VQD-BSV-Official&theme=dark&hide_border=false" />
+  <img src="./languages-donut.svg" width="720" alt="Ngôn ngữ sử dụng">
 </p>
-
-<p align="center">
-  <img src="https://github-readme-stats.shion.dev/api/top-langs/?username=VQD-BSV-Official&theme=dark&hide_border=false&include_all_commits=false&count_private=false&layout=compact" />
-</p>
-  

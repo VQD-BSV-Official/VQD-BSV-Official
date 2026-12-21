@@ -200,10 +200,10 @@
 <rect class="wv" style="animation-delay:1.89s" x="326" y="94" width="11" height="11" rx="3" fill="#e8482b"/>
 <text x="388" y="36" style="font-size:18px;font-weight:700;fill:#f8fafc">Latest</text>
 <path d="M394 84V180" stroke="#33407a" stroke-width="2"/>
-<circle cx="394" cy="84" r="5" fill="#ffc48a"><animate attributeName="r" values="5;8;5" dur="2s" repeatCount="indefinite"/></circle><text x="410" y="89" style="font-size:13px;font-weight:700;fill:#f8fafc">Add files via upload</text><text x="660" y="89" text-anchor="end" style="font-size:13px;font-weight:400;fill:#a5b4cc">0m</text>
-<circle cx="394" cy="116" r="5" fill="#8be9ff"></circle><text x="410" y="121" style="font-size:13px;font-weight:700;fill:#f8fafc">Update README.md</text><text x="660" y="121" text-anchor="end" style="font-size:13px;font-weight:400;fill:#a5b4cc">9h</text>
-<circle cx="394" cy="148" r="5" fill="#d8ccff"></circle><text x="410" y="153" style="font-size:13px;font-weight:700;fill:#f8fafc">Add files via upload</text><text x="660" y="153" text-anchor="end" style="font-size:13px;font-weight:400;fill:#a5b4cc">9h</text>
-<circle cx="394" cy="180" r="5" fill="#e2e8f0"></circle><text x="410" y="185" style="font-size:13px;font-weight:700;fill:#f8fafc">Update image width in README</text><text x="660" y="185" text-anchor="end" style="font-size:13px;font-weight:400;fill:#a5b4cc">9h</text>
+<circle cx="394" cy="84" r="5" fill="#ffc48a"><animate attributeName="r" values="5;8;5" dur="2s" repeatCount="indefinite"/></circle><text x="410" y="89" style="font-size:13px;font-weight:700;fill:#f8fafc">Update README.md</text><text x="660" y="89" text-anchor="end" style="font-size:13px;font-weight:400;fill:#a5b4cc">0m</text>
+<circle cx="394" cy="116" r="5" fill="#8be9ff"></circle><text x="410" y="121" style="font-size:13px;font-weight:700;fill:#f8fafc">Add files via upload</text><text x="660" y="121" text-anchor="end" style="font-size:13px;font-weight:400;fill:#a5b4cc">1m</text>
+<circle cx="394" cy="148" r="5" fill="#d8ccff"></circle><text x="410" y="153" style="font-size:13px;font-weight:700;fill:#f8fafc">Add files via upload</text><text x="660" y="153" text-anchor="end" style="font-size:13px;font-weight:400;fill:#a5b4cc">5m</text>
+<circle cx="394" cy="180" r="5" fill="#e2e8f0"></circle><text x="410" y="185" style="font-size:13px;font-weight:700;fill:#f8fafc">Update README.md</text><text x="660" y="185" text-anchor="end" style="font-size:13px;font-weight:400;fill:#a5b4cc">9h</text>
 <circle r="3" fill="#fff"><animateMotion path="M394 180V84" dur="3s" repeatCount="indefinite"/></circle>
 <text x="718" y="36" style="font-size:18px;font-weight:700;fill:#f8fafc">6 days</text><text x="718" y="58" style="font-size:13px;font-weight:400;fill:#a5b4cc">Longest streak</text>
 <circle cx="754" cy="128" r="50" fill="url(#glow)"><animate attributeName="r" values="46;54;46" dur="2s" repeatCount="indefinite"/></circle>

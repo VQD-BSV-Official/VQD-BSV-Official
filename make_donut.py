@@ -11,10 +11,12 @@ def api(url):
         return json.load(r)
 if OWNER:
     size, page = {}, 1
+    stars = forks = 0
     while True:
         repos = api(f"https://api.github.com/users/{OWNER}/repos?per_page=100&page={page}")
         for r in repos:
             if not r["fork"]:
+                stars += r["stargazers_count"]; forks += r["forks_count"]
                 for k, v in api(r["languages_url"]).items(): size[k] = size.get(k, 0) + v
         if len(repos) < 100: break
         page += 1
@@ -23,6 +25,59 @@ if OWNER:
     data = rank[:MAXN]
     total = sum(size.values())
     L = [(k.replace("&","&amp;"), v*100/total) for k, v in data]
+# ---- dữ liệu cho 2 bảng bên ----
+import datetime as dt, html, random
+now = dt.datetime.now(dt.timezone.utc)
+def gql(query, **v):
+    body = json.dumps({"query": query, "variables": v}).encode()
+    h = {"User-Agent": "lang-stats", "Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]}
+    with urllib.request.urlopen(urllib.request.Request("https://api.github.com/graphql", data=body, headers=h), timeout=30) as r:
+        j = json.load(r)
+    if j.get("errors") or not j["data"]["user"]: raise SystemExit(f"GraphQL lỗi: {j.get('errors') or 'không tìm thấy user'}")
+    return j["data"]["user"]
+def streaks(counts):  # (chuỗi hiện tại, chuỗi dài nhất); hôm nay chưa commit thì chưa tính là đứt
+    best = run = 0
+    for c in counts:
+        run = run + 1 if c else 0; best = max(best, run)
+    cur = 0
+    for c in reversed(counts if not counts or counts[-1] else counts[:-1]):
+        if not c: break
+        cur += 1
+    return cur, best
+def ago(iso):
+    t = dt.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    sec = max(0, (now - t).total_seconds())
+    if sec < 3600: return f"{int(sec//60)}m ago"
+    if sec < 86400: return f"{int(sec//3600)}h ago"
+    d = int(sec // 86400)
+    return "yesterday" if d == 1 else f"{d}d ago"
+
+WEEKS = 22
+commits, days, latest = None, [], []  # None / rỗng = chưa có dữ liệu
+cur = best = prs = closed = None
+if not OWNER:  # số liệu mẫu để xem thử
+    rd = random.Random(7)
+    commits, cur, best, stars, forks, prs, closed = 1248, 17, 31, 342, 58, 96, 41
+    days = [(w, d, rd.choice([0,0,1,3,6,9])) for w in range(WEEKS) for d in range(7)]
+    latest = [("feat: always show 8 planets","2h ago"),("fix: hidden labels","yesterday"),
+              ("style: snapping crab claws","3d ago"),("docs: update README","5d ago")]
+elif os.environ.get("GITHUB_TOKEN"):
+    u = gql("""query($o:String!){user(login:$o){id
+      pullRequests{totalCount} issues(states:CLOSED){totalCount}
+      contributionsCollection{totalCommitContributions contributionCalendar{weeks{contributionDays{weekday contributionCount}}}}}}""", o=OWNER)
+    cc = u["contributionsCollection"]; weeks = cc["contributionCalendar"]["weeks"]
+    commits, prs, closed = cc["totalCommitContributions"], u["pullRequests"]["totalCount"], u["issues"]["totalCount"]
+    cur, best = streaks([d["contributionCount"] for w in weeks for d in w["contributionDays"]])
+    days = [(x, d["weekday"], d["contributionCount"]) for x, w in enumerate(weeks[-WEEKS:]) for d in w["contributionDays"]]
+    # chỉ lấy repo công khai để không lộ nội dung commit của repo riêng tư
+    rs = gql("""query($o:String!,$id:ID!){user(login:$o){repositories(first:20,privacy:PUBLIC,ownerAffiliations:OWNER,isFork:false,orderBy:{field:PUSHED_AT,direction:DESC}){
+      nodes{defaultBranchRef{target{... on Commit{history(first:4,author:{id:$id}){nodes{messageHeadline committedDate}}}}}}}}}""", o=OWNER, id=u["id"])
+    found = [c for r in rs["repositories"]["nodes"] if r["defaultBranchRef"] for c in r["defaultBranchRef"]["target"]["history"]["nodes"]]
+    found.sort(key=lambda c: c["committedDate"], reverse=True)
+    latest = [(c["messageHeadline"], ago(c["committedDate"])) for c in found[:4]]
+else:
+    print("Thiếu GITHUB_TOKEN: bỏ trống commit log, streak, PR và issue")
+
 import math, random
 cw = lambda t: sum(4 if c in " il.1tfj,:'" else 11.5 if c in "mwMW%" else 7.8 for c in t)  # ước lượng độ rộng chữ 14px đậm
 PULSE = '<animate attributeName="opacity" values=".1;.35;.1" dur="2s" repeatCount="indefinite"/>'
@@ -82,16 +137,18 @@ def ball(i, r):
             f'<clipPath id="k{i}"><circle r="{f(r)}"/></clipPath><circle r="{f(r)}" fill="url(#q{i})"/><g clip-path="url(#k{i})">{d}</g>'
             f'<circle r="{f(r)}" fill="url(#sh)"/><circle r="{f(r)}" fill="url(#sp)" opacity=".6"/>' + front + extra)
 CX, CY = 345, 188  # lệch trái/xuống để quỹ đạo ngoài cùng và nhãn không bị cắt
-o = ['<svg xmlns="http://www.w3.org/2000/svg" width="720" height="360" viewBox="0 0 720 360">',
+SHIFT = 285  # dời hệ mặt trời sang phải, chừa chỗ cho bảng Commit log
+o = ['',  # thẻ <svg> và nền: điền ở cuối, khi đã biết chiều rộng
 """<style>text{font-family:'Segoe UI',Ubuntu,Helvetica,sans-serif;fill:#f8fafc;font-weight:700}
 .s{animation:t 3s ease-in-out infinite}@keyframes t{50%{opacity:.15}}</style>
 <radialGradient id="bg" cx=".35" cy=".5" r=".9"><stop stop-color="#1a1440"/><stop offset="1" stop-color="#05070f"/></radialGradient>
 <radialGradient id="glow"><stop offset=".25" stop-color="#ff7a45" stop-opacity=".6"/><stop offset="1" stop-color="#ff7a45" stop-opacity="0"/></radialGradient>
 <radialGradient id="sh" cx=".3" cy=".3" r=".85"><stop offset=".5" stop-opacity="0"/><stop offset="1" stop-opacity=".6"/></radialGradient>
-<radialGradient id="sp" cx=".32" cy=".26" r=".3"><stop stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<rect x="1" y="1" width="718" height="358" rx="24" fill="url(#bg)" stroke="#33407a" stroke-width="1.5"/>"""]
-for _ in range(70):
-    o.append(f'<circle class="s" style="animation-delay:{random.random()*3:.1f}s" cx="{random.randint(14,706)}" cy="{random.randint(14,346)}" r="{random.choice([.7,1,1.4])}" fill="#fff"/>')
+<radialGradient id="sp" cx=".32" cy=".26" r=".3"><stop stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>""",
+'']
+stars_at = len(o); o.append('')  # sao nền, điền ở cuối
+o.append(f'<g transform="translate({SHIFT} 0)">')
+right = CX + 252  # mép phải xa nhất của hành tinh và nhãn
 sc = col[0]
 o.append('<style>.q{animation:q 1.6s ease-in-out infinite}.q2{animation-delay:-.8s}@keyframes q{50%{transform:rotate(12deg)}}.bob{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px)}}</style>')
 o.append(f'<circle cx="{CX}" cy="{CY}" r="74" fill="url(#glow)"><animate attributeName="r" values="70;80;70" dur="4s" repeatCount="indefinite"/></circle><circle cx="{CX}" cy="{CY}" r="50" fill="#140f24" stroke="{sc[0]}" stroke-width="1.5"/>')
@@ -156,6 +213,77 @@ for i in sorted(range(1, N), key=lambda i: i < len(L)):  # hành tinh trống v�
              f'<path d="M0 0L{r+9:.1f} {-r-12:.1f}H{r+9+w:.1f}" fill="none" stroke="{c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
              f'<circle cx="{r+9+w:.1f}" cy="{-r-12:.1f}" r="3" fill="{c}"/>'
              f'<text x="{r+13:.1f}" y="{-r-18:.1f}" textLength="{tw:.1f}" lengthAdjust="spacingAndGlyphs" style="font-size:14px">{name} <tspan style="fill:{c}">{fmt(p)}%</tspan></text>')
+    reach = r*2.2
+    if has: reach = max(reach, r + 12 + w)
+    right = max(right, CX + rx + reach)
     o.append('</g>')
+o.append('</g>')
+
+# ---- bảng trái: Commit log ----
+def txt(x, y, t, size=12, extra="", anchor=""):
+    a = f' text-anchor="{anchor}"' if anchor else ""
+    return f'<text x="{x}" y="{y}"{a} style="font-size:{size}px;{extra}">{t}</text>'
+MUTED = "fill:#94a3b8"
+def clean(t, limit=205):  # cắt ngắn, bỏ ký tự điều khiển, thoát ký tự XML
+    t = "".join(c for c in t if c.isprintable())
+    if cw(t)*12/14 > limit:
+        while t and cw(t + "...")*12/14 > limit: t = t[:-1]
+        t = t.rstrip() + "..."
+    return html.escape(t)
+num = lambda v: "–" if v is None else f"{v:,}"
+o.append('<style>.wv{animation:wv 4s ease-in-out infinite}@keyframes wv{8%{filter:brightness(1.9)}16%{filter:brightness(1)}}</style>')
+note = "demo data" if not OWNER else ("needs GITHUB_TOKEN" if commits is None else "past year")
+o.append(txt(28, 36, "Commit log", 16) + txt(28, 56, f"{num(commits)} commits ({note})", 11, MUTED))
+top = max([c for _,_,c in days] or [0]) or 1
+cells = {(x, y): c for x, y, c in days}
+last = max([x for x,_,_ in days] or [WEEKS-1])
+for x in range(WEEKS):
+    for y in range(7):
+        if days and x == last and (x, y) not in cells: continue  # ngày chưa tới
+        c = cells.get((x, y), 0); q = c/top
+        lv = 0 if not c else 1 if q <= .25 else 2 if q <= .5 else 3 if q <= .8 else 4
+        anim = 'class="s"' if lv == 4 else f'class="wv" style="animation-delay:{x*.09:.2f}s"'
+        o.append(f'<rect {anim} x="{28+x*14}" y="{72+y*14}" width="11" height="11" rx="3" fill="{["#1b2145","#4a2c55","#8c3a4a","#e8482b","#ffc48a"][lv]}"/>')
+o.append(txt(28, 200, "Latest"))
+if not latest: o.append(txt(28, 224, "No public commits to show", 11, MUTED))
+else:
+    end = 220 + 34*(len(latest)-1)
+    if len(latest) > 1: o.append(f'<path d="M34 220V{end}" stroke="#33407a" stroke-width="2"/>')
+    for i, (msg, when) in enumerate(latest):
+        y = 220 + 34*i; pulse = '<animate attributeName="r" values="5;9;5" dur="2s" repeatCount="indefinite"/>' if i == 0 else ""
+        o.append(f'<circle cx="34" cy="{y}" r="5" fill="{["#ffc48a","#8be9ff","#d8ccff","#e2e8f0"][i]}">{pulse}</circle>'
+                 + txt(50, y+4, clean(msg)) + txt(330, y+4, when, 11, MUTED, "end"))
+    if len(latest) > 1: o.append(f'<circle r="3" fill="#fff"><animateMotion path="M34 {end}V220" dur="3s" repeatCount="indefinite"/></circle>')
+
+# ---- bảng phải: Achievements ----
+split = round(SHIFT + right + 17)  # vạch chia tự dời theo nhãn dài nhất
+W = split + 180
+for x in (360, split): o.append(f'<path d="M{x} 24V336" stroke="#33407a" stroke-dasharray="3 6"/>')
+o.append(f'<g transform="translate({split-360} 0)">')
+o.append(txt(374, 36, "Achievements", 16) + txt(374, 56, f"Longest streak: {num(best)}{'' if best is None else ' days'}", 11, "font-weight:400;"+MUTED))
+o.append('<circle cx="450" cy="140" r="70" fill="url(#glow)"><animate attributeName="r" values="66;74;66" dur="2s" repeatCount="indefinite"/></circle>')
+A = "M0 0C-30 0-48-20-46-46C-44-68-28-76-24-94C-14-86-12-76-12-68C-4-82-10-104 6-122C8-98 24-88 36-72C44-62 48-52 46-40C44-16 28 0 0 0Z"
+B = "M0 0C-30 0-47-20-45-46C-43-66-34-78-32-98C-20-88-15-76-13-66C-2-84-4-102-4-118C10-98 26-90 34-74C45-62 49-52 46-40C44-16 28 0 0 0Z"
+for scale, fill, d1, d2, dur in ((1,"#e8482b",A,B,1.3),(.78,"#ff8a3c",B,A,1),(.54,"#ffc45e",A,B,.8)):
+    o.append(f'<g transform="translate(450 188) scale({scale})"><path fill="{fill}" d="{d1}"><animate attributeName="d" values="{d1};{d2};{d1}" dur="{dur}s" repeatCount="indefinite"/></path></g>')
+for x, y, r, d, b in ((405,130,2,1.8,0),(488,140,1.6,2.2,.6),(430,95,1.4,2,1.1),(470,100,1.8,2.4,1.5)):  # tia lửa
+    o.append(f'<circle cx="{x}" r="{r}" fill="#ffd85e" opacity="0"><animate attributeName="cy" values="{y};{y-55}" dur="{d}s" begin="{b}s" repeatCount="indefinite"/>'
+             f'<animate attributeName="opacity" values="0;.9;0" dur="{d}s" begin="{b}s" repeatCount="indefinite"/></circle>')
+o.append(txt(450, 176, num(cur), 30, "fill:#4a1406", "middle") + txt(450, 201, "day streak", 10, "font-weight:400;fill:#ffc48a", "middle"))
+ICON = ('<path d="M0-8L2.2-2.8L7.8-2.4L3.5 1.3L4.9 6.8L0 3.8L-4.9 6.8L-3.5 1.3L-7.8-2.4L-2.2-2.8Z"/>',
+        '<circle cx="-4.5" cy="-5" r="2"/><circle cx="4.5" cy="-5" r="2"/><circle cy="6" r="2"/><path d="M-4.5-3Q-4.5 1 0 1Q4.5 1 4.5-3M0 1V4"/>',
+        '<circle cx="-4.5" cy="-5" r="2"/><circle cx="-4.5" cy="5" r="2"/><circle cx="4.5" cy="5" r="2"/><path d="M-4.5-3V3M4.5 3V-2Q4.5-5 0-5M2-7.5L-.5-5L2-2.5"/>',
+        '<circle r="7.5"/><path d="M-3.2 0L-1 2.3L3.4-2.3"/>')
+rows = (("Stars", stars, "#ffd85e"), ("Forks", forks, "#8be9ff"), ("Pull requests", prs, "#d8ccff"), ("Closed issues", closed, "#7cc063"))
+for i, (label, val, color) in enumerate(rows):
+    y = 224 + 34*i
+    if i: o.append(f'<path d="M394 {y-21}H526" stroke="#fff" stroke-opacity=".07"/>')
+    o.append(f'<g transform="translate(380 {y-4})" fill="none" stroke="{color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{ICON[i]}</g>'
+             + txt(394, y, label, 12, "font-weight:400;fill:#cbd5e1") + txt(526, y, num(val), 14, "fill:"+color, "end"))
+o.append('</g>')
+
+o[0] = f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="360" viewBox="0 0 {W} 360">'
+o[2] = f'<rect x="1" y="1" width="{W-2}" height="358" rx="24" fill="url(#bg)" stroke="#33407a" stroke-width="1.5"/>'
+o[stars_at] = "".join(f'<circle class="s" style="animation-delay:{random.random()*3:.1f}s" cx="{random.randint(14,W-14)}" cy="{random.randint(14,346)}" r="{random.choice([.7,1,1.4])}" fill="#fff"/>' for _ in range(110))
 o.append('</svg>')
 open(OUT,"w",encoding="utf-8").write("\n".join(o))

@@ -1,4 +1,11 @@
 # Sửa số liệu ở đây rồi chạy lại
+# Thẻ social: (tên, chữ hiển thị trên thẻ, link khi bấm). Bỏ dòng nào thì mất thẻ đó. Tên hợp lệ: YouTube Facebook Telegram WhatsApp Gmail PayPal
+SOCIAL = [("YouTube","@VQD-BSV-Official","https://www.youtube.com/@VQD-BSV-Official"),
+          ("Facebook","facebook.com/bevis.vu","https://facebook.com/bevis.vu"),
+          ("Telegram","@bevis_vu","https://t.me/bevis_vu"),
+          ("WhatsApp","+84 9xx xxx xxx","https://wa.me/84900000000"),
+          ("Gmail","QDai.Dev08@gmail.com","mailto:QDai.Dev08@gmail.com"),
+          ("PayPal","paypal.me/bevisvu","https://paypal.me/bevisvu")]
 L = [("Rust",72),("Python",14),("Lua",4),("Shell",3),("C",2.5),("Dockerfile",1.5),("Makefile",.6),("Nix",.3),("Vim Script",.1)]
 
 import os, json, urllib.request
@@ -285,3 +292,45 @@ o[2] = f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="24" fill="url(#bg)" 
 o[stars_at] = "".join(f'<circle class="s" style="animation-delay:{random.random()*3:.1f}s" cx="{random.randint(14,W-14)}" cy="{random.randint(14,H-14)}" r="{random.choice([.7,1,1.4])}" fill="#fff"/>' for _ in range(110))
 o.append('</svg>')
 open(OUT,"w",encoding="utf-8").write("\n".join(o))
+
+# ---- thẻ social: mỗi thẻ một file SVG riêng để bấm được (GitHub không cho bấm bên trong ảnh) ----
+SOC_DIR = os.environ.get("SOCIAL_DIR", "social")
+SOC_COL = {"YouTube":"#ff4d4d","Facebook":"#4c8dff","Telegram":"#38bdf8","WhatsApp":"#25d366","Gmail":"#ff6b5a","PayPal":"#4aa3ff"}
+SOC_ICON = {  # logo 24x24 từ Simple Icons (CC0)
+  "YouTube": "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z",
+  "Facebook": "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z",
+  "Telegram": "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z",
+  "WhatsApp": "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z",
+  "Gmail": "M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z",
+  "PayPal": "M15.607 4.653H8.941L6.645 19.251H1.82L4.862 0h7.995c3.754 0 6.375 2.294 6.473 5.513-.648-.478-2.105-.86-3.722-.86m6.57 5.546c0 3.41-3.01 6.853-6.958 6.853h-2.493L11.595 24H6.74l1.845-11.538h3.592c4.208 0 7.346-3.634 7.153-6.949a5.24 5.24 0 0 1 2.848 4.686M9.653 5.546h6.408c.907 0 1.942.222 2.363.541-.195 2.741-2.655 5.483-6.441 5.483H8.714Z"}
+def comet(x, y, w, h, r, c, delay):  # tia sáng chạy vòng quanh viền
+    p = (f"M{x+r} {y}H{x+w-r}A{r} {r} 0 0 1 {x+w} {y+r}V{y+h-r}A{r} {r} 0 0 1 {x+w-r} {y+h}H{x+r}"
+         f"A{r} {r} 0 0 1 {x} {y+h-r}V{y+r}A{r} {r} 0 0 1 {x+r} {y}Z")
+    an = f'<animate attributeName="stroke-dashoffset" values="100;0" dur="4s" begin="{delay}s" repeatCount="indefinite"/>'
+    base = f'<path d="{p}" pathLength="100" fill="none" stroke="{c}" stroke-linecap="round" stroke-dasharray="%s 100"'
+    return base % "16" + f' stroke-width="7" stroke-opacity=".22">{an}</path>' + base % "10" + f' stroke-width="2.6" stroke-opacity=".95">{an}</path>'
+def card_svg(name, handle, i):
+    c = SOC_COL[name]; x = y = 6; cx, cy = x+46, y+38
+    t = lambda tx, ty, txt, size, fill, w: f'<text x="{tx}" y="{ty}" style="font-size:{size}px;font-weight:{w};fill:{fill}">{txt}</text>'
+    return "\n".join([
+        '<svg xmlns="http://www.w3.org/2000/svg" width="304" height="88" viewBox="0 0 304 88">',
+        "<style>text{font-family:'Segoe UI',Ubuntu,Helvetica,sans-serif}.ar{animation:ar 1.6s ease-in-out infinite}@keyframes ar{50%{transform:translateX(5px)}}</style>",
+        '<radialGradient id="bg" cx=".3" cy=".5" r="1"><stop stop-color="#1a1440"/><stop offset="1" stop-color="#080b1a"/></radialGradient>',
+        f'<clipPath id="k"><rect x="{x}" y="{y}" width="292" height="76" rx="14"/></clipPath>',
+        f'<rect x="{x}" y="{y}" width="292" height="76" rx="14" fill="url(#bg)"/>',
+        f'<rect x="{x}" y="{y}" width="292" height="76" rx="14" fill="{c}" fill-opacity=".09" stroke="{c}" stroke-opacity=".5" stroke-width="1.2"><animate attributeName="fill-opacity" values=".07;.16;.07" dur="3.2s" repeatCount="indefinite"/></rect>',
+        comet(x, y, 292, 76, 14, c, round(i*.7, 1)),
+        f'<g clip-path="url(#k)"><rect x="{x}" y="{y}" width="5" height="76" fill="{c}"/></g>',
+        f'<circle cx="{cx}" cy="{cy}" r="22" fill="none" stroke="{c}" stroke-width="1.5"><animate attributeName="r" values="22;30" dur="2.4s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".7;0" dur="2.4s" repeatCount="indefinite"/></circle>',
+        f'<circle cx="{cx}" cy="{cy}" r="22" fill="{c}"/><g transform="translate({cx} {cy})"><path transform="translate(-12.5 -12.5) scale(1.04)" fill="#fff" d="{SOC_ICON[name]}"/></g>',
+        t(x+82, y+34, html.escape(name), 17, "#f8fafc", 700), t(x+82, y+55, html.escape(handle), 12, "#a5b4cc", 400),
+        f'<g class="ar"><path d="M{x+262} {y+31}L{x+270} {y+38}L{x+262} {y+45}" fill="none" stroke="{c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'])
+os.makedirs(SOC_DIR, exist_ok=True)
+snip = ['<p align="center">']
+for i, (name, handle, url) in enumerate(SOCIAL):
+    if name not in SOC_COL: raise SystemExit(f"Không có thẻ social tên {name}")
+    fn = f"social-{name.lower()}.svg"
+    open(os.path.join(SOC_DIR, fn), "w", encoding="utf-8").write(card_svg(name, handle, i))
+    snip.append(f'  <a href="{html.escape(url)}"><img src="{SOC_DIR}/{fn}" width="32%" alt="{name}"/></a>')
+snip.append("</p>")
+open(os.path.join(SOC_DIR, "README-snippet.md"), "w", encoding="utf-8").write("\n".join(snip) + "\n")

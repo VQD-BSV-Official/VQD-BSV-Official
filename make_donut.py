@@ -1,11 +1,11 @@
 # Sửa số liệu ở đây rồi chạy lại
 # Thẻ social: (tên, chữ hiển thị trên thẻ, link khi bấm). Bỏ dòng nào thì mất thẻ đó. Tên hợp lệ: YouTube Facebook Telegram WhatsApp Gmail PayPal
-SOCIAL = [("YouTube","@VQD-BSV-Official","https://www.youtube.com/@VQD-BSV-Official"),
-          ("Facebook","facebook.com/bevis.vu","https://facebook.com/bevis.vu"),
-          ("Telegram","@bevis_vu","https://t.me/bevis_vu"),
-          ("WhatsApp","+84 9xx xxx xxx","https://wa.me/84900000000"),
+SOCIAL = [("YouTube","@QuangDai.DataRecovery","https://youtube.com/@QuangDai.DataRecovery"),
+          ("Facebook","fb.com/61596251660947","https://fb.com/61596251660947"),
+          # ("Telegram","@ten_telegram","https://t.me/ten_telegram"),        # bỏ dấu # và điền link thật để bật
+          # ("WhatsApp","+84 xxx xxx xxx","https://wa.me/84xxxxxxxxx"),
           ("Gmail","QDai.Dev08@gmail.com","mailto:QDai.Dev08@gmail.com"),
-          ("PayPal","paypal.me/bevisvu","https://paypal.me/bevisvu")]
+          ("PayPal","paypal.me/QDaiDev08","https://paypal.me/QDaiDev08")]
 L = [("Rust",72),("Python",14),("Lua",4),("Shell",3),("C",2.5),("Dockerfile",1.5),("Makefile",.6),("Nix",.3),("Vim Script",.1)]
 
 import os, json, urllib.request
@@ -326,11 +326,12 @@ def card_svg(name, handle, i):
         t(x+82, y+34, html.escape(name), 17, "#f8fafc", 700), t(x+82, y+55, html.escape(handle), 12, "#a5b4cc", 400),
         f'<g class="ar"><path d="M{x+262} {y+31}L{x+270} {y+38}L{x+262} {y+45}" fill="none" stroke="{c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'])
 os.makedirs(SOC_DIR, exist_ok=True)
+PER = 49 if len(SOCIAL) in (2, 4) else 32  # 4 thẻ xếp 2x2, còn lại xếp 3 cột
 snip = ['<p align="center">']
 for i, (name, handle, url) in enumerate(SOCIAL):
     if name not in SOC_COL: raise SystemExit(f"Không có thẻ social tên {name}")
     fn = f"social-{name.lower()}.svg"
     open(os.path.join(SOC_DIR, fn), "w", encoding="utf-8").write(card_svg(name, handle, i))
-    snip.append(f'  <a href="{html.escape(url)}"><img src="{SOC_DIR}/{fn}" width="32%" alt="{name}"/></a>')
+    snip.append(f'  <a href="{html.escape(url)}"><img src="{SOC_DIR}/{fn}" width="{PER}%" alt="{name}"/></a>')
 snip.append("</p>")
 open(os.path.join(SOC_DIR, "README-snippet.md"), "w", encoding="utf-8").write("\n".join(snip) + "\n")

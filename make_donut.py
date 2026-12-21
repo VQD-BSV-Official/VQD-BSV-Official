@@ -132,25 +132,30 @@ for fn, mime in (("ferris.svg","image/svg+xml"), ("ferris.png","image/png")):
 o.append(f'<text x="{CX}" y="{CY+34}" text-anchor="middle" style="font-size:12px">{L[0][0]} <tspan style="fill:{sc[0]}">{fmt(L[0][1])}%</tspan></text>')
 # quỹ đạo theo thứ tự thật; bán kính = căn bậc bốn bán kính thật, Mộc tinh = 22px
 pl = {}
-for i in range(1, len(L)):
+N = max(len(L), len(PL) + 1)  # thiếu ngôn ngữ vẫn đủ 8 hành tinh
+for i in range(1, N):
     k = PL[(i-1) % 8]; rx = 106 + ORD.index(k)*18; pl[i] = (rx, rx*.62, 22*(RAD[k]/69911)**.25)
 def gap(a, b, d):  # khoảng hở nhỏ nhất giữa 2 hành tinh cùng tốc độ góc, lệch pha d
     return min(math.hypot(a[0]*math.cos(u)-b[0]*math.cos(u+d), a[1]*math.sin(u)-b[1]*math.sin(u+d)) for u in (t*math.pi/36 for t in range(72))) - a[2] - b[2]
 PH = {}  # pha ban đầu: xếp lần lượt từ quả to nhất, chọn pha làm khoảng hở nhỏ nhất lớn nhất
 for i in sorted(pl, key=lambda i: -pl[i][2]):
     PH[i] = max((d*math.pi/36 for d in range(72)), key=lambda d: min([gap(pl[j], pl[i], d-PH[j]) for j in PH] or [0]))
-for i in range(1, len(L)):
-    name, p = L[i]; c = col[i][0]
+for i in sorted(range(1, N), key=lambda i: i < len(L)):  # hành tinh trống vẽ trước để không che nhãn
+    has = i < len(L)
+    name, p = L[i] if has else ("", 0); c = col[i][0] if has else PC[PL[(i-1) % 8]][0]
     rx, ry, r = pl[i]; dur = 60  # cùng tốc độ góc nên khoảng cách giữa các hành tinh giữ nguyên, không va nhau
     pts = [f"{CX+rx*math.cos(PH[i]+k*math.pi/36):.1f} {CY+ry*math.sin(PH[i]+k*math.pi/36):.1f}" for k in range(73)]
-    tw = cw(f"{name} {fmt(p)}%".replace("&lt;","<").replace("&amp;","&")); w = tw + 8
     o.append(f'<ellipse cx="{CX}" cy="{CY}" rx="{rx:.1f}" ry="{ry:.1f}" fill="none" stroke="{c}" stroke-opacity=".28" stroke-dasharray="3 6"/>')
     o.append(f'<g transform="translate({pts[0]})"><animateTransform attributeName="transform" type="translate" values="{";".join(pts)}" dur="{dur}s" repeatCount="indefinite"/>'
-             f'<circle r="{r+5:.1f}" fill="{c}" opacity=".18">{PULSE if p<5 else ""}</circle>{ball(i, r)}'
+             f'<circle r="{r+5:.1f}" fill="{c}" opacity=".18">{PULSE if has and p<5 else ""}</circle>{ball(i, r)}')
+    if has:  # chỉ hành tinh có ngôn ngữ mới có nhãn
+        tw = cw(f"{name} {fmt(p)}%".replace("&lt;","<").replace("&amp;","&")); w = tw + 8
+        o.append(
              # đường chỉ gấp khúc: nét chéo, gạch chân dưới chữ, chấm ở đuôi
              f'<path d="M0 0L{r+9:.1f} {-r-12:.1f}H{r+9+w:.1f}" fill="none" stroke="{c}" stroke-width="5" stroke-opacity=".18" stroke-linecap="round" stroke-linejoin="round"/>'
              f'<path d="M0 0L{r+9:.1f} {-r-12:.1f}H{r+9+w:.1f}" fill="none" stroke="{c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
              f'<circle cx="{r+9+w:.1f}" cy="{-r-12:.1f}" r="3" fill="{c}"/>'
-             f'<text x="{r+13:.1f}" y="{-r-18:.1f}" textLength="{tw:.1f}" lengthAdjust="spacingAndGlyphs" style="font-size:14px">{name} <tspan style="fill:{c}">{fmt(p)}%</tspan></text></g>')
+             f'<text x="{r+13:.1f}" y="{-r-18:.1f}" textLength="{tw:.1f}" lengthAdjust="spacingAndGlyphs" style="font-size:14px">{name} <tspan style="fill:{c}">{fmt(p)}%</tspan></text>')
+    o.append('</g>')
 o.append('</svg>')
 open(OUT,"w",encoding="utf-8").write("\n".join(o))

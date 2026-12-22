@@ -1,14 +1,14 @@
 # Sửa số liệu ở đây rồi chạy lại
-# Thẻ social: (tên, chữ hiển thị trên thẻ, link khi bấm). Bỏ dòng nào thì mất thẻ đó. Tên hợp lệ: YouTube Facebook Telegram WhatsApp Gmail PayPal
-SOCIAL = [("YouTube","@QuangDai.DataRecovery","https://youtube.com/@QuangDai.DataRecovery"),
-          ("Facebook","fb.com/61596251660947","https://fb.com/61596251660947"),
-          # ("Telegram","@ten_telegram","https://t.me/ten_telegram"),        # bỏ dấu # và điền link thật để bật
-          # ("WhatsApp","+84 xxx xxx xxx","https://wa.me/84xxxxxxxxx"),
-          ("Gmail","QDai.Dev08@gmail.com","mailto:QDai.Dev08@gmail.com"),
-          ("PayPal","paypal.me/QDaiDev08","https://paypal.me/QDaiDev08")]
+# Thẻ social: (tên, chữ hiển thị trên thẻ). Bỏ dòng nào thì mất thẻ đó. Tên hợp lệ: YouTube Facebook Telegram WhatsApp Gmail PayPal
+SOCIAL = [("YouTube","@QuangDai.DataRecovery"),
+          ("Facebook","fb.com/61596251660947"),
+          # ("Telegram","@ten_telegram"),   # bỏ dấu # và điền tên thật để bật
+          # ("WhatsApp","+84 xxx xxx xxx"),
+          ("Gmail","QDai.Dev08@gmail.com"),
+          ("PayPal","paypal.me/QDaiDev08")]
 L = [("Rust",72),("Python",14),("Lua",4),("Shell",3),("C",2.5),("Dockerfile",1.5),("Makefile",.6),("Nix",.3),("Vim Script",.1)]
 
-import os, json, urllib.request
+import os, json, urllib.request, functools
 OWNER = os.environ.get("OWNER")
 MAXN = 9  # số ngôn ngữ tối đa hiển thị
 def api(url):
@@ -149,8 +149,8 @@ def ball(i, r):
     return (back + f'<radialGradient id="q{i}" cx=".35" cy=".3" r=".8"><stop stop-color="{a}"/><stop offset="1" stop-color="{b}"/></radialGradient>'
             f'<clipPath id="k{i}"><circle r="{f(r)}"/></clipPath><circle r="{f(r)}" fill="url(#q{i})"/><g clip-path="url(#k{i})">{d}</g>'
             f'<circle r="{f(r)}" fill="url(#sh)"/><circle r="{f(r)}" fill="url(#sp)" opacity=".6"/>' + front + extra)
-CX, CY = 345, 188  # lệch trái/xuống để quỹ đạo ngoài cùng và nhãn không bị cắt
-W, H = 980, 590
+CX, CY = 370, 210
+W, H = 980, 645
 SHIFT = 120  # đưa hệ mặt trời vào giữa
 o = ['',  # thẻ <svg> và nền: điền ở cuối, khi đã biết chiều rộng
 """<style>text{font-family:'Segoe UI',Ubuntu,Helvetica,sans-serif;fill:#f8fafc;font-weight:700}
@@ -204,12 +204,56 @@ o.append(f'<text x="{CX}" y="{CY+34}" text-anchor="middle" style="font-size:12px
 pl = {}
 N = max(len(L), len(PL) + 1)  # thiếu ngôn ngữ vẫn đủ 8 hành tinh
 for i in range(1, N):
-    k = PL[(i-1) % 8]; rx = 106 + ORD.index(k)*18; pl[i] = (rx, rx*.62, 22*(RAD[k]/69911)**.25)
-def gap(a, b, d):  # khoảng hở nhỏ nhất giữa 2 hành tinh cùng tốc độ góc, lệch pha d
-    return min(math.hypot(a[0]*math.cos(u)-b[0]*math.cos(u+d), a[1]*math.sin(u)-b[1]*math.sin(u+d)) for u in (t*math.pi/36 for t in range(72))) - a[2] - b[2]
-PH = {}  # pha ban đầu: xếp lần lượt từ quả to nhất, chọn pha làm khoảng hở nhỏ nhất lớn nhất
-for i in sorted(pl, key=lambda i: -pl[i][2]):
-    PH[i] = max((d*math.pi/36 for d in range(72)), key=lambda d: min([gap(pl[j], pl[i], d-PH[j]) for j in PH] or [0]))
+    k = PL[(i-1) % 8]; j = ORD.index(k); rx = 120 + j*40; pl[i] = (rx, 72 + j*14, 22*(RAD[k]/69911)**.25)
+# chọn pha quỹ đạo + góc đặt nhãn (sx, sy) sao cho hành tinh và nhãn không đè nhau suốt vòng quay (dò từng quả, có khởi động lại)
+lw = {i: cw(f"{L[i][0]} {fmt(L[i][1])}%".replace("&lt;","<").replace("&amp;","&")) + 8 for i in pl if i < len(L)}
+EXT = {"saturn": 2.15, "earth": 2.1, "uranus": 1.5}  # vành đai, Mặt Trăng
+TS = [k*math.pi/36 for k in range(0, 72, 2)]
+CORE = (CX-52, CY-52, CX+52, CY+52)
+@functools.lru_cache(None)
+def shape(i, ph, d):  # mỗi khung: (hộp hành tinh, hộp nhãn) và điểm phạt riêng
+    rx, ry, r = pl[i]; e = r*EXT.get(PL[(i-1) % 8], 1); out = []; pen = 0
+    for t in TS:
+        x, y = CX+rx*math.cos(ph*math.pi/36+t), CY+ry*math.sin(ph*math.pi/36+t)
+        boxes = [(x-e, y-e, x+e, y+e)]
+        if d:
+            x0 = x+r+9 if d[0] > 0 else x-r-9-lw[i]; y0 = y-r-31 if d[1] < 0 else y+r+2
+            boxes.append((x0, y0, x0+lw[i]+3, y0+22))
+        for b in boxes:
+            pen += area(b, CORE) + 20*(max(0, -SHIFT-b[0]) + max(0, b[2]-W+SHIFT) + max(0, -b[1]) + max(0, b[3]-415))
+        out.append(boxes)
+    return out, pen
+def area(a, b):
+    w = min(a[2], b[2]) - max(a[0], b[0]); h = min(a[3], b[3]) - max(a[1], b[1])
+    return (w+3)*(h+3) + 20 if w > -3 and h > -3 else 0
+def cost(i, st, placed, lim=math.inf):
+    a, pen = shape(i, *st)
+    for j, sj in placed.items():
+        if j != i:
+            pen += sum(area(p, q) for u, v in zip(a, shape(j, *sj)[0]) for p in u for q in v)
+            if pen >= lim: break
+    return pen
+def solve(seed):
+    rd = random.Random(seed); st = {}
+    order = sorted(pl, key=lambda i: -(lw.get(i, 0) + 4*pl[i][2]))
+    if seed: rd.shuffle(order)
+    for _ in range(6):
+        moved = False
+        for i in order:
+            opts = [(ph, d) for ph in range(72) for d in (((1,-1), (1,1), (-1,-1), (-1,1)) if i in lw else (None,))]
+            lim = cost(i, st[i], st) if i in st else math.inf
+            for o in opts:
+                c = cost(i, o, st, lim)
+                if c < lim: lim = c; st[i] = o; moved = True
+        total = sum(cost(i, st[i], st) for i in st)
+        if not total or not moved: break
+    return total, st
+sol = (math.inf, None)
+for seed in range(8):
+    sol = min(sol, solve(seed), key=lambda x: x[0])
+    if not sol[0]: break
+PH = {i: v[0]*math.pi/36 for i, v in sol[1].items()}
+DIR = {i: v[1] for i, v in sol[1].items() if v[1]}
 for i in sorted(range(1, N), key=lambda i: i < len(L)):  # hành tinh trống vẽ trước để không che nhãn
     has = i < len(L)
     name, p = L[i] if has else ("", 0); c = col[i][0] if has else PC[PL[(i-1) % 8]][0]
@@ -220,12 +264,15 @@ for i in sorted(range(1, N), key=lambda i: i < len(L)):  # hành tinh trống v�
              f'<circle r="{r+5:.1f}" fill="{c}" opacity=".18">{PULSE if has and p<5 else ""}</circle>{ball(i, r)}')
     if has:  # chỉ hành tinh có ngôn ngữ mới có nhãn
         tw = cw(f"{name} {fmt(p)}%".replace("&lt;","<").replace("&amp;","&")); w = tw + 8
+        sx, sy = DIR[i]; ly = sy * (r+12 if sy < 0 else r+22); ex = sx*(r+9+w)
+        k = (r+5) / math.hypot(r+9, ly)  # đầu đường chỉ dừng cách mép hành tinh 5px
+        d = f"M{sx*k*(r+9):.1f} {k*ly:.1f}L{sx*(r+9):.1f} {ly:.1f}H{ex:.1f}"
         o.append(
              # đường chỉ gấp khúc: nét chéo, gạch chân dưới chữ, chấm ở đuôi
-             f'<path d="M0 0L{r+9:.1f} {-r-12:.1f}H{r+9+w:.1f}" fill="none" stroke="{c}" stroke-width="5" stroke-opacity=".18" stroke-linecap="round" stroke-linejoin="round"/>'
-             f'<path d="M0 0L{r+9:.1f} {-r-12:.1f}H{r+9+w:.1f}" fill="none" stroke="{c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
-             f'<circle cx="{r+9+w:.1f}" cy="{-r-12:.1f}" r="3" fill="{c}"/>'
-             f'<text x="{r+13:.1f}" y="{-r-18:.1f}" textLength="{tw:.1f}" lengthAdjust="spacingAndGlyphs" style="font-size:14px">{name} <tspan style="fill:{c}">{fmt(p)}%</tspan></text>')
+             f'<path d="{d}" fill="none" stroke="{c}" stroke-width="5" stroke-opacity=".18" stroke-linecap="round" stroke-linejoin="round"/>'
+             f'<path d="{d}" fill="none" stroke="{c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+             f'<circle cx="{ex:.1f}" cy="{ly:.1f}" r="3" fill="{c}"/>'
+             f'<text x="{r+13 if sx > 0 else ex+4:.1f}" y="{ly-6:.1f}" textLength="{tw:.1f}" lengthAdjust="spacingAndGlyphs" style="font-size:14px">{name} <tspan style="fill:{c}">{fmt(p)}%</tspan></text>')
     o.append('</g>')
 o.append('</g>')
 
@@ -242,21 +289,61 @@ def clean(t, limit=215):  # cắt ngắn, bỏ ký tự điều khiển, thoát 
     return html.escape(t)
 num = lambda v: "–" if v is None else f"{v:,}"
 note = " (demo data)" if not OWNER else (" (needs GITHUB_TOKEN)" if commits is None else "")
-o.append('<style>.wv{animation:wv 4s ease-in-out infinite}@keyframes wv{8%{filter:brightness(1.9)}16%{filter:brightness(1)}}</style>')
-o.append(f'<path d="M32 360H{W-32}M362 384V558M690 384V558" fill="none" stroke="#33407a" stroke-dasharray="3 6"/>')
-o.append('<g transform="translate(0 370)">')
+o.append(f'<path d="M32 415H{W-32}M362 439V613M690 439V613" fill="none" stroke="#33407a" stroke-dasharray="3 6"/>')
+o.append('<g transform="translate(0 425)">')
 # cột 1: tổng commit và lưới 22 tuần
 o.append(T(32, 36, f"{num(commits)} commits", 18) + T(32, 58, "All time" + note, 13, MUTED, 400))
 top = max([c for _,_,c in days] or [0]) or 1
 cells = {(x, y): c for x, y, c in days}
 last = max([x for x,_,_ in days] or [WEEKS-1])
+GREEN = ["#1b2145","#0e5c33","#00803b","#26a641","#39d353"]
+grid = []  # (x, y, màu, số commit)
 for x in range(WEEKS):
     for y in range(7):
         if days and x == last and (x, y) not in cells: continue  # ngày chưa tới
         c = cells.get((x, y), 0); q = c/top
         lv = 0 if not c else 1 if q <= .25 else 2 if q <= .5 else 3 if q <= .8 else 4
-        anim = 'class="s"' if lv == 4 else f'class="wv" style="animation-delay:{x*.09:.2f}s"'
-        o.append(f'<rect {anim} x="{32+x*14}" y="{80+y*14}" width="11" height="11" rx="3" fill="{["#1b2145","#4a2c55","#8c3a4a","#e8482b","#ffc48a"][lv]}"/>')
+        grid.append((x, y, GREEN[lv], c))
+
+# ---- thiên thạch đâm vào các ô có commit, ô vỡ rồi mọc lại ----
+CYCLE, HITS = 14, 19  # giây mỗi vòng, số thiên thạch mỗi vòng
+rm = random.Random(11)
+active = [g for g in grid if g[3]]
+hits = rm.sample(active, min(HITS, len(active)))
+hit_pos = {(g[0], g[1]) for g in hits}
+o.append('<linearGradient id="mtail" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="34" y2="-60"><stop stop-color="#fff3b0"/><stop offset=".3" stop-color="#ff8a2a" stop-opacity=".85"/><stop offset="1" stop-color="#d0306a" stop-opacity="0"/></linearGradient>'
+         '<radialGradient id="mglow"><stop stop-color="#fff"/><stop offset=".3" stop-color="#ffc45e" stop-opacity=".9"/><stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/></radialGradient>')
+def AN(attr, vals, keys, kind="animate"):
+    extra = f' type="{attr}"' if kind == "animateTransform" else ""
+    name = "transform" if extra else attr
+    return (f'<{kind} attributeName="{name}"{extra} values="{";".join(map(str, vals))}" '
+            f'keyTimes="{";".join(f"{k:.4f}" for k in keys)}" dur="{CYCLE}s" repeatCount="indefinite"/>')
+def rect(x, y, fill, extra="", inner=""):
+    return f'<rect x="{x}" y="{y}" width="11" height="11" rx="3" fill="{fill}"{extra}>{inner}</rect>'
+for x, y, fill, _ in grid:
+    if (x, y) not in hit_pos: o.append(rect(32+x*14, 80+y*14, fill))
+meteors = []
+for n, (x, y, fill, _) in enumerate(hits):
+    t0 = .0071 + n*.0373  # lúc thiên thạch xuất hiện
+    t = t0 + .1071        # lúc chạm ô
+    pos = f'translate({37.5+x*14} {85.5+y*14})'
+    cell = f'<g transform="{pos}"><g>' + AN("scale", [1,1,1.6,0,0,1.15,1], [0,t,t+.0057,t+.0214,.9,.9643,1], "animateTransform")
+    cell += rect(-5.5, -5.5, fill, inner=AN("fill", [fill,fill,"#fff",fill,fill], [0,t,t+.005,t+.0286,1])) + '</g>'
+    cell += rect(-5.5, -5.5, "#ff5a1a", ' opacity="0"', AN("opacity", [0,0,.8,0,0], [0,t+.0143,t+.025,t+.1429,1]))  # vết cháy
+    cell += '<circle r="11" fill="url(#mglow)" opacity="0">' + AN("opacity", [0,0,1,0,0], [0,t,t+.0036,t+.0357,1]) + AN("r", [3,3,20,20], [0,t,t+.0357,1]) + '</circle>'
+    cell += ('<ellipse rx="2" ry="1" fill="none" stroke="#ffc48a" stroke-width="1.2" opacity="0">' + AN("opacity", [0,0,1,0,0], [0,t,t+.0028,t+.05,1])
+             + AN("rx", [2,2,24,24], [0,t,t+.05,1]) + AN("ry", [1,1,10,10], [0,t,t+.05,1]) + '</ellipse>')  # sóng xung kích
+    for color, side in ((fill, -1), ("#ff8a2a", -1), (fill, 1), ("#ffc45e", 1)):  # mảnh vỡ
+        dx, up = side*rm.randint(3, 20), rm.randint(8, 13)
+        move = ["0 0","0 0",f"{dx//2} {-up}",f"{dx*3//4} -6",f"{dx} 9","0 0"]
+        cell += (f'<circle r="1.5" fill="{color}" opacity="0">' + AN("opacity", [0,0,1,0,0], [0,t,t+.0028,t+.0714,1])
+                 + AN("translate", move, [0,t,t+.0214,t+.0393,t+.0714,1], "animateTransform") + '</circle>')
+    o.append(cell + '</g>')
+    meteors.append(f'<g transform="{pos}"><g opacity="0">' + AN("opacity", [0,0,1,1,0,0], [0,t0,t0+.0215,t,t+.0057,1])
+                   + '<g>' + AN("translate", ["68 -120","68 -120","0 0","0 0"], [0,t0,t,1], "animateTransform")
+                   + f'<g transform="scale({rm.choice([1.01,1.14,1.27])})"><path d="M-3.5-2L34-60L3.5 2Z" fill="url(#mtail)"/>'
+                     '<circle r="8" fill="url(#mglow)"/><circle r="3" fill="#fff8d8"/></g></g></g></g>')
+o += meteors  # vẽ sau cùng để thiên thạch nằm trên mọi ô
 # cột 2: commit mới nhất
 o.append(T(388, 36, "Latest", 18))
 if not latest: o.append(T(388, 89, "No public commits to show", 13, MUTED, 400))
@@ -295,7 +382,7 @@ open(OUT,"w",encoding="utf-8").write("\n".join(o))
 
 # ---- thẻ social: mỗi thẻ một file SVG riêng để bấm được (GitHub không cho bấm bên trong ảnh) ----
 SOC_DIR = os.environ.get("SOCIAL_DIR", "social")
-SOC_COL = {"YouTube":"#ff4d4d","Facebook":"#4c8dff","Telegram":"#38bdf8","WhatsApp":"#25d366","Gmail":"#ff6b5a","PayPal":"#4aa3ff"}
+SOC_COL = {"YouTube":"#FF0000","Facebook":"#1877F2","Telegram":"#38bdf8","WhatsApp":"#25d366","Gmail":"#EA4335","PayPal":"#0070BA"}
 SOC_ICON = {  # logo 24x24 từ Simple Icons (CC0)
   "YouTube": "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z",
   "Facebook": "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z",
@@ -303,35 +390,21 @@ SOC_ICON = {  # logo 24x24 từ Simple Icons (CC0)
   "WhatsApp": "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z",
   "Gmail": "M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z",
   "PayPal": "M15.607 4.653H8.941L6.645 19.251H1.82L4.862 0h7.995c3.754 0 6.375 2.294 6.473 5.513-.648-.478-2.105-.86-3.722-.86m6.57 5.546c0 3.41-3.01 6.853-6.958 6.853h-2.493L11.595 24H6.74l1.845-11.538h3.592c4.208 0 7.346-3.634 7.153-6.949a5.24 5.24 0 0 1 2.848 4.686M9.653 5.546h6.408c.907 0 1.942.222 2.363.541-.195 2.741-2.655 5.483-6.441 5.483H8.714Z"}
-def comet(x, y, w, h, r, c, delay):  # tia sáng chạy vòng quanh viền
-    p = (f"M{x+r} {y}H{x+w-r}A{r} {r} 0 0 1 {x+w} {y+r}V{y+h-r}A{r} {r} 0 0 1 {x+w-r} {y+h}H{x+r}"
-         f"A{r} {r} 0 0 1 {x} {y+h-r}V{y+r}A{r} {r} 0 0 1 {x+r} {y}Z")
-    an = f'<animate attributeName="stroke-dashoffset" values="100;0" dur="4s" begin="{delay}s" repeatCount="indefinite"/>'
-    base = f'<path d="{p}" pathLength="100" fill="none" stroke="{c}" stroke-linecap="round" stroke-dasharray="%s 100"'
-    return base % "16" + f' stroke-width="7" stroke-opacity=".22">{an}</path>' + base % "10" + f' stroke-width="2.6" stroke-opacity=".95">{an}</path>'
 def card_svg(name, handle, i):
     c = SOC_COL[name]; x = y = 6; cx, cy = x+46, y+38
     t = lambda tx, ty, txt, size, fill, w: f'<text x="{tx}" y="{ty}" style="font-size:{size}px;font-weight:{w};fill:{fill}">{txt}</text>'
     return "\n".join([
         '<svg xmlns="http://www.w3.org/2000/svg" width="304" height="88" viewBox="0 0 304 88">',
         "<style>text{font-family:'Segoe UI',Ubuntu,Helvetica,sans-serif}.ar{animation:ar 1.6s ease-in-out infinite}@keyframes ar{50%{transform:translateX(5px)}}</style>",
-        '<radialGradient id="bg" cx=".3" cy=".5" r="1"><stop stop-color="#1a1440"/><stop offset="1" stop-color="#080b1a"/></radialGradient>',
         f'<clipPath id="k"><rect x="{x}" y="{y}" width="292" height="76" rx="14"/></clipPath>',
-        f'<rect x="{x}" y="{y}" width="292" height="76" rx="14" fill="url(#bg)"/>',
-        f'<rect x="{x}" y="{y}" width="292" height="76" rx="14" fill="{c}" fill-opacity=".09" stroke="{c}" stroke-opacity=".5" stroke-width="1.2"><animate attributeName="fill-opacity" values=".07;.16;.07" dur="3.2s" repeatCount="indefinite"/></rect>',
-        comet(x, y, 292, 76, 14, c, round(i*.7, 1)),
+        f'<rect x="{x}" y="{y}" width="292" height="76" rx="14" fill="{c}" fill-opacity=".14"><animate attributeName="fill-opacity" values=".11;.18;.11" dur="3.2s" repeatCount="indefinite"/></rect>',
         f'<g clip-path="url(#k)"><rect x="{x}" y="{y}" width="5" height="76" fill="{c}"/></g>',
         f'<circle cx="{cx}" cy="{cy}" r="22" fill="none" stroke="{c}" stroke-width="1.5"><animate attributeName="r" values="22;30" dur="2.4s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".7;0" dur="2.4s" repeatCount="indefinite"/></circle>',
         f'<circle cx="{cx}" cy="{cy}" r="22" fill="{c}"/><g transform="translate({cx} {cy})"><path transform="translate(-12.5 -12.5) scale(1.04)" fill="#fff" d="{SOC_ICON[name]}"/></g>',
-        t(x+82, y+34, html.escape(name), 17, "#f8fafc", 700), t(x+82, y+55, html.escape(handle), 12, "#a5b4cc", 400),
+        t(x+82, y+34, html.escape(name), 17, c, 700), t(x+82, y+55, html.escape(handle), 12, "#848d97", 400),
         f'<g class="ar"><path d="M{x+262} {y+31}L{x+270} {y+38}L{x+262} {y+45}" fill="none" stroke="{c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'])
+SHORT = {"YouTube":"yt","Facebook":"fb","Telegram":"tg","WhatsApp":"wa","Gmail":"mail","PayPal":"pp"}  # tên file: social/yt.svg ...
 os.makedirs(SOC_DIR, exist_ok=True)
-PER = 49 if len(SOCIAL) in (2, 4) else 32  # 4 thẻ xếp 2x2, còn lại xếp 3 cột
-snip = ['<p align="center">']
-for i, (name, handle, url) in enumerate(SOCIAL):
+for i, (name, handle) in enumerate(SOCIAL):
     if name not in SOC_COL: raise SystemExit(f"Không có thẻ social tên {name}")
-    fn = f"social-{name.lower()}.svg"
-    open(os.path.join(SOC_DIR, fn), "w", encoding="utf-8").write(card_svg(name, handle, i))
-    snip.append(f'  <a href="{html.escape(url)}"><img src="{SOC_DIR}/{fn}" width="{PER}%" alt="{name}"/></a>')
-snip.append("</p>")
-open(os.path.join(SOC_DIR, "README-snippet.md"), "w", encoding="utf-8").write("\n".join(snip) + "\n")
+    open(os.path.join(SOC_DIR, SHORT[name] + ".svg"), "w", encoding="utf-8").write(card_svg(name, handle, i))
